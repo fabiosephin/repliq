@@ -1,65 +1,84 @@
-import Image from "next/image";
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import Sidebar from '@/components/Sidebar';
+import HeroSection from '@/components/HeroSection';
+import AboutSection from '@/components/AboutSection';
+import HowItWorks from '@/components/HowItWorks';
+import Loader from '@/components/Loader';
+
+// WebGL canvas must not SSR
+const TopologyBackground = dynamic(
+  () => import('@/components/TopologyBackground'),
+  { ssr: false }
+);
+
+// Intelligent Code Splitting: Defer below-the-fold components
+const DemoVideo = dynamic(() => import('@/components/DemoVideo'));
+const Pricing = dynamic(() => import('@/components/Pricing'));
+const FAQ = dynamic(() => import('@/components/FAQ'));
+const Footer = dynamic(() => import('@/components/Footer'));
 
 export default function Home() {
+  const [isMobile, setIsMobile] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  useEffect(() => {
+    // Media query listener
+    const mq = window.matchMedia('(max-width: 768px)');
+    setIsMobile(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', handler);
+
+    // Minimum cinematic loading duration + Readiness check
+    // In a real app, this might wait for specific data or fonts
+    const timer = setTimeout(() => {
+      // Simulate readiness check completed
+      setIsInitializing(false);
+    }, 1000); // ~1s minimum cinematic duration
+
+    return () => {
+      mq.removeEventListener('change', handler);
+      clearTimeout(timer);
+    };
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <AnimatePresence>
+        {isInitializing && <Loader key="loader" />}
+      </AnimatePresence>
+
+      {/* ── Fixed atmospheric background ───────────────────── */}
+      <TopologyBackground
+        isMobile={isMobile}
+        lineColor={[0.055, 0.38, 0.09]}
+        glowColor={[0.10, 0.75, 0.18]}
+      />
+
+      {/* ── Scrollable UI layer ──────────────────────────────────────────── */}
+      {/* We allow this to hydrate underneath the loader to avoid blocking */}
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isInitializing ? 0 : 1 }}
+        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+        style={{ position: 'relative', zIndex: 1, minHeight: '100vh' }}
+      >
+        <Sidebar />
+        <main>
+          <HeroSection />
+          <AboutSection />
+          <HowItWorks />
+          <DemoVideo />
+          <Pricing />
+          <FAQ />
+          {/* Transparent Spacer Gap exposing raw WebGL topology lines */}
+          <div style={{ height: 'clamp(100px, 16vh, 180px)', background: 'transparent' }} />
+          <Footer />
+        </main>
+      </motion.div>
+    </>
   );
 }
